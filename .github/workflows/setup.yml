@@ -1,0 +1,27 @@
+# Run once after you fork: Actions > "Set up the factory" > Run workflow.
+# Creates the labels the factory uses and checks that your LLM key is set.
+name: Set up the factory
+
+on:
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      HAS_KEY: ${{ secrets.LLM_API_KEY != '' }}
+    steps:
+      - name: Create labels
+        run: |
+          R=${{ github.repository }}
+          gh label create agent-plan  -R $R -c 8c52ff -d "Agent: read the repo and comment a plan" --force
+          gh label create agent       -R $R -c 33c4b6 -d "Agent: build the change and open a PR" --force
+          gh label create review-this -R $R -c ffb02e -d "OpenHands: review this PR (Lab 3)" --force
+      - name: Check the LLM key
+        run: |
+          if [ "$HAS_KEY" = "true" ]; then echo "LLM_API_KEY is set."; else
+            echo "::error::LLM_API_KEY is missing. Add it under Settings > Secrets and variables > Actions."; exit 1; fi

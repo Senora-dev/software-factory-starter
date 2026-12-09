@@ -1,0 +1,33 @@
+# Lab 3 · One feature through the factory
+
+**Unit 3 · about 35 minutes · goal:** take one feature from intent to a release decision, with a plan gate and a review agent.
+
+The feature: **CSV export of a project's tasks.** It has a permission rule behind it (D-7), the same rule as in the course's decision simulations.
+
+## Steps
+1. **Intent.** New issue **"Lab 3 · CSV export"**. Replace the placeholder with your intent: who exports, what they get, what must never happen. Don't mention D-7 by name. Let's see if the agent finds it.
+2. **Plan gate.** Add the **`agent-plan`** label. In a minute or two the agent comments a plan with:
+   - what it understood,
+   - questions for a person,
+   - files it will touch,
+   - how it will show the change works.
+
+   Read it as the product owner would:
+   - Did it find D-7?
+   - Does "how I will show it works" include a non-admin user who must *not* see a confidential task?
+   - If not, edit the issue and run `agent-plan` again.
+3. **Approve.** Comment `/approve` and add the **`agent`** label. The agent builds the change and follows your approved plan.
+4. **Add the review agent.**
+   - Copy `labs/kit/lab-3/pr-review.yml` to `.github/workflows/pr-review.yml`.
+   - Write your team's review rules in `.agents/skills/code-review.md`. Compare with `labs/kit/lab-3/code-review.example.md`.
+   - Commit both to `main`.
+5. **Review.** On the export PR, add the **`review-this`** label. Read the OpenHands review next to your own.
+6. **Release decision.** Would you merge? Write down why in one sentence, naming the evidence. If the answer is yes, merge.
+
+## Fill in labs/my-factory.md, section Lab 3: your working agreement
+Five lines your team could adopt tomorrow:
+1. Which changes need a plan gate, and who approves the plan.
+2. Where decisions live, and who owns each one.
+3. What evidence a PR must bring before a person reviews it.
+4. What the review agent checks, and what only a person decides.
+5. Who makes the release decision.

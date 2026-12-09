@@ -1,0 +1,20 @@
+# Production-like check: runs what real (non-admin) users receive.
+# Start it from the Actions tab (Run workflow). Used in Lab 4.
+name: Production-like check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: What does each user actually receive?
+        run: python scripts/prod_check.py

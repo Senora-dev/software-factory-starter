@@ -1,0 +1,101 @@
+# The factory's agent. Label an issue and OpenHands works on it.
+#   agent-plan  -> the agent reads the repo and comments a plan (no code)
+#   agent       -> the agent builds the change and opens a pull request
+# If an approved plan is in the issue comments (a comment starting with "/approve"),
+# the agent follows the most recent plan comment.
+name: Factory agent
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: agent-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    if: github.event.label.name == 'agent' || github.event.label.name == 'agent-plan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MODE: ${{ github.event.label.name == 'agent-plan' && 'plan' || 'build' }}
+      LLM_MODEL: ${{ vars.LLM_MODEL || 'anthropic/claude-sonnet-5-5' }}
+      LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+      MAX_BUDGET_USD: ${{ vars.MAX_BUDGET_USD || '2' }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      ISSUE_TITLE: ${{ github.event.issue.title }}
+      ISSUE_BODY: ${{ github.event.issue.body }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install OpenHands SDK
+        run: uv pip install --system "openhands-sdk==1.67.0" "openhands-tools==1.67.0" pytest
+
+      - name: Tell the issue the agent started
+        run: |
+          echo "STARTED=$(date -u +%s)" >> "$GITHUB_ENV"
+          gh issue comment "$ISSUE_NUMBER" --body "Agent started in **$MODE** mode at $(date -u '+%H:%M:%S UTC'). [Run log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+
+      - name: Find an approved plan
+        if: env.MODE == 'build'
+        run: |
+          gh api "repos/${{ github.repository }}/issues/$ISSUE_NUMBER/comments" --paginate > /tmp/comments.json
+          python3 - <<'PY'
+          import json, os
+          cs = json.load(open("/tmp/comments.json"))
+          approved = any(c["body"].strip().lower().startswith("/approve") for c in cs)
+          plans = [c["body"] for c in cs if c["body"].startswith("### Agent plan")]
+          plan = plans[-1] if (approved and plans) else ""
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write("APPROVED_PLAN<<EOF_PLAN\n" + plan + "\nEOF_PLAN\n")
+          print("approved plan found" if plan else "no approved plan")
+          PY
+
+      - name: Run the agent
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: python .github/agent/run_agent.py
+
+      - name: Post the plan
+        if: env.MODE == 'plan'
+        run: |
+          [ -f .agent/plan.md ] || { gh issue comment "$ISSUE_NUMBER" --body "The agent finished without writing a plan. See the run log."; exit 1; }
+          { echo "### Agent plan"; echo; cat .agent/plan.md; echo; echo "---"; echo "Took $(( $(date -u +%s) - STARTED ))s. Reply \`/approve\` and add the \`agent\` label to build it, or edit the issue and run \`agent-plan\` again."; } > /tmp/plan_comment.md
+          gh issue comment "$ISSUE_NUMBER" --body-file /tmp/plan_comment.md
+          gh issue edit "$ISSUE_NUMBER" --remove-label agent-plan
+
+      - name: Open a pull request
+        if: env.MODE == 'build'
+        run: |
+          BRANCH="agent/issue-$ISSUE_NUMBER-${{ github.run_number }}"
+          SUMMARY=".agent/summary.md"
+          git config user.name "factory-agent"
+          git config user.email "factory-agent@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add -A -- . ':!.agent'
+          if git diff --cached --quiet; then
+            gh issue comment "$ISSUE_NUMBER" --body "The agent finished but changed no files."; exit 0
+          fi
+          git commit -m "Agent: $ISSUE_TITLE (#$ISSUE_NUMBER)"
+          git push -u origin "$BRANCH"
+          { echo "Closes #$ISSUE_NUMBER"; echo; echo "### Agent summary"; [ -f "$SUMMARY" ] && cat "$SUMMARY" || echo "(no summary written)"; echo; echo "---"; echo "Agent run took $(( $(date -u +%s) - STARTED ))s. Model: \`$LLM_MODEL\`."; } > /tmp/pr_body.md
+          PR_URL=$(gh pr create --head "$BRANCH" --title "Agent: $ISSUE_TITLE" --body-file /tmp/pr_body.md)
+          gh issue comment "$ISSUE_NUMBER" --body "Pull request opened: $PR_URL"
+          gh issue edit "$ISSUE_NUMBER" --remove-label agent
+          # A pull request opened with GITHUB_TOKEN does not start other workflows by itself,
+          # so start CI on the new branch explicitly (only once Lab 2 added ci.yml).
+          if [ -f .github/workflows/ci.yml ]; then gh workflow run ci.yml --ref "$BRANCH"; fi
