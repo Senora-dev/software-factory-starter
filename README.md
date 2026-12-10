@@ -57,7 +57,7 @@ Optional, on the **Variables** tab:
 | Open an issue | The agent starts on its own, builds the change and opens a pull request. |
 | Open an issue with the `agent-plan` label (the Lab 3 template adds it) | The agent reads the repo and comments a plan. No code. |
 | Comment `/approve` on that issue | The agent builds the change, following the approved plan, and opens a pull request. |
-| Add the `agent` or `agent-plan` label to an existing issue | Runs the agent again, to build or to plan. |
+| Add the `agent-build` or `agent-plan` label to an existing issue | Runs the agent again, to build or to plan. |
 | Add `review-this` to a PR (from Lab 3) | An OpenHands reviewer comments, using your team's review rules. |
 
 Every issue you open in your fork starts a run, and each run can spend up to `MAX_BUDGET_USD`. Only issues and comments from you (the owner) or your collaborators start the agent, so strangers can't spend your key.

@@ -3,7 +3,7 @@
 #   open an issue with agent-plan -> the agent reads the repo and comments a plan (no code)
 #     (the Lab 3 issue template adds agent-plan for you)
 #   comment /approve on the issue -> the agent builds, following the most recent plan comment
-#   add the agent or agent-plan label later -> run it again by hand
+#   add the agent-build or agent-plan label later -> run it again by hand
 # Only issues and comments from the repo's owner, members and collaborators start it,
 # so strangers can't spend your LLM key on a public fork.
 name: Factory agent
@@ -30,7 +30,7 @@ jobs:
       (github.event.action == 'opened'
         && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association))
       || (github.event.action == 'labeled'
-        && (github.event.label.name == 'agent' || github.event.label.name == 'agent-plan'))
+        && (github.event.label.name == 'agent-build' || github.event.label.name == 'agent-plan'))
       || (github.event_name == 'issue_comment' && !github.event.issue.pull_request
         && startsWith(github.event.comment.body, '/approve')
         && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
@@ -126,7 +126,7 @@ jobs:
           { echo "Closes #$ISSUE_NUMBER"; echo; echo "### Agent summary"; [ -f "$SUMMARY" ] && cat "$SUMMARY" || echo "(no summary written)"; echo; echo "---"; echo "Agent run took $(( $(date -u +%s) - STARTED ))s. Model: \`$LLM_MODEL\`."; } > /tmp/pr_body.md
           PR_URL=$(gh pr create --head "$BRANCH" --title "Agent: $ISSUE_TITLE" --body-file /tmp/pr_body.md)
           gh issue comment "$ISSUE_NUMBER" --body "Pull request opened: $PR_URL"
-          gh issue edit "$ISSUE_NUMBER" --remove-label agent || true
+          gh issue edit "$ISSUE_NUMBER" --remove-label agent-build || true
           # A pull request opened with GITHUB_TOKEN does not start other workflows by itself,
           # so start CI on the new branch explicitly (only once Lab 2 added ci.yml).
           if [ -f .github/workflows/ci.yml ]; then gh workflow run ci.yml --ref "$BRANCH"; fi

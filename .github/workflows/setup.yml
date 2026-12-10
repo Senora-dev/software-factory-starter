@@ -19,7 +19,8 @@ jobs:
         run: |
           R=${{ github.repository }}
           gh label create agent-plan  -R $R -c 8c52ff -d "Agent: plan instead of building (add to run a plan again)" --force
-          gh label create agent       -R $R -c 33c4b6 -d "Agent: build again on an existing issue" --force
+          gh label create agent-build -R $R -c 33c4b6 -d "Agent: build again on an existing issue" --force
+          gh label delete agent -R $R --yes 2>/dev/null || true  # old name, before agent-build
           gh label create review-this -R $R -c ffb02e -d "OpenHands: review this PR (Lab 3)" --force
       - name: Check the LLM key
         run: |

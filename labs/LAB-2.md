@@ -18,7 +18,7 @@ In Unit 2 you saw that context and guardrails decide what the agent produces. He
    - Is there a test for an urgent alert reaching a paused user? Does it use two users?
    - Did CI pass?
    - Does the summary say what was **not** tested?
-5. **Go back to Lab 1.** Close the Lab 1 PR without merging, then add the **`agent`** label to the Lab 1 issue to run the agent on it again. Compare the new PR with the first one.
+5. **Go back to Lab 1.** Close the Lab 1 PR without merging, then add the **`agent-build`** label to the Lab 1 issue to run the agent on it again. Compare the new PR with the first one.
 
 ## Fill in labs/my-factory.md, section Lab 2
 - One line from your AGENTS.md that changed what the agent produced, and what it changed.
