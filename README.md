@@ -55,6 +55,9 @@ Optional, on the **Variables** tab:
 | Add the `agent` label without a plan | The agent goes straight to building. |
 | Add `review-this` to a PR (from Lab 3) | An OpenHands reviewer comments, using your team's review rules. |
 
+## Why the whole factory lives in this repo
+On purpose. In the course you should see and change every part of the factory, and spend your time on the concept, not on building and running a separate app. In an organization you would usually run the factory once, centrally, for example as a GitHub App installed only on the repositories you choose. Each repository then keeps only what is specific to it: its AGENTS.md, decision records and tests. The short video after Lab 4 covers this.
+
 ## The labs
 | Lab | Course unit | Time | You leave with |
 |---|---|---|---|
