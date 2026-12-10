@@ -5,10 +5,11 @@
 In Unit 1 you saw that writing code is no longer the slow part. Now measure it on your own factory.
 
 ## Steps
-1. **Set up your fork** (10 minutes, once for all four labs). Follow [Set up](../README.md#set-up-10-minutes):
-   - enable Actions,
-   - give workflows read and write permission and allow them to create pull requests,
-   - add **your own** `LLM_API_KEY` secret,
+1. **Set up your fork** (10 minutes, once for all four labs). Follow [Set up](../README.md#set-up-10-minutes-once-for-all-four-labs) in the README:
+   - get **your own** LLM API key,
+   - fork and turn on Actions and Issues,
+   - let workflows open pull requests,
+   - add the key as the `LLM_API_KEY` secret,
    - run **Set up the factory**.
 
    Each agent run is capped at $2 (see [What you need](../README.md#what-you-need)).

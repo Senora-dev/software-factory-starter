@@ -12,14 +12,40 @@ You fork this repo, connect an AI coding agent ([OpenHands](https://github.com/O
 - **Cost:** each agent run stops at $2 by default (`MAX_BUDGET_USD`). The four labs use about 6 to 8 agent runs plus 2 reviews, so with the default cap your spend can't go over about $20, and is usually well below it. Lower the cap if you want.
 - No local setup. Everything runs in GitHub Actions. Running OpenHands on your own machine is an optional bonus (see [labs/BONUS-local.md](labs/BONUS-local.md)).
 
-## Set up (10 minutes)
-1. **Fork** this repo to your account.
+## Set up (10 minutes, once for all four labs)
+
+### 1. Get an LLM API key (skip if you have one)
+These steps are for Anthropic. Any provider that [LiteLLM](https://docs.litellm.ai/docs/providers) supports works too.
+1. Sign in to the [Claude Console](https://platform.claude.com/), or create an account.
+2. Under **Billing**, add a little credit. API usage is billed in the Console, separately from any Claude.ai plan.
+3. Open [API keys](https://platform.claude.com/keys/api-keys) and click **Create key**. If the dialog offers other ways to connect, choose **Continue with an API key**.
+4. Name it (for example `software-factory-labs`) and copy it. **The Console shows the full key only once.** If you lose it, create a new one.
+
+### 2. Fork and turn on Actions
+1. **Fork** this repo to your own account.
 2. In your fork, open the **Actions** tab and click **I understand my workflows, go ahead and enable them**.
-3. **Settings > Actions > General > Workflow permissions:** choose **Read and write permissions** and tick **Allow GitHub Actions to create and approve pull requests**. Save.
-4. **Settings > General > Features:** tick **Issues** (forks start with issues off).
-5. **Settings > Secrets and variables > Actions > New repository secret:** name `LLM_API_KEY`, value your key.
-6. Optional, on the **Variables** tab: `LLM_MODEL` (default `anthropic/claude-sonnet-5-5`, any [LiteLLM model name](https://docs.litellm.ai/docs/providers)), `LLM_BASE_URL`, `MAX_BUDGET_USD`.
-7. **Actions > Set up the factory > Run workflow.** It creates the labels and checks your key. A green run means you're ready.
+3. **Settings > General > Features:** tick **Issues**. Forks start with issues turned off.
+
+### 3. Let the workflows open pull requests
+In your fork, go to **Settings > Actions > General > Workflow permissions**:
+- choose **Read and write permissions**,
+- tick **Allow GitHub Actions to create and approve pull requests**,
+- click **Save**.
+
+> **Greyed out?** Your fork is in an organization that restricts this. An organization owner must first enable the same two options at **organization Settings > Actions > General > Workflow permissions**. Then set them in the repo.
+
+### 4. Add your key as a secret
+**Settings > Secrets and variables > Actions**, on the **Secrets** tab (not *Variables*, not *Environments*), click **New repository secret**:
+- **Name:** `LLM_API_KEY`
+- **Secret:** the key from step 1
+
+Optional, on the **Variables** tab:
+- `LLM_MODEL` (default `anthropic/claude-sonnet-5-5`, any LiteLLM model name)
+- `LLM_BASE_URL`
+- `MAX_BUDGET_USD` (default `2`)
+
+### 5. Check it
+**Actions > Set up the factory > Run workflow.** It creates the factory's labels and checks that your key is there. A green run means you're ready for Lab 1.
 
 ## How the factory works
 | You do | The factory does |
