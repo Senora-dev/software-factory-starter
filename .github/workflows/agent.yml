@@ -105,7 +105,7 @@ jobs:
         if: steps.gate.outputs.go == 'true' && env.MODE == 'plan'
         run: |
           [ -f .agent/plan.md ] || { gh issue comment "$ISSUE_NUMBER" --body "The agent finished without writing a plan. See the run log."; exit 1; }
-          { echo "### Agent plan"; echo; cat .agent/plan.md; echo; echo "---"; echo "Took $(( $(date -u +%s) - STARTED ))s. Reply \`/approve\` to build it, or edit the issue and add the \`agent-plan\` label to plan again."; } > /tmp/plan_comment.md
+          { echo "### Agent plan"; echo; cat .agent/plan.md; echo; echo "---"; echo "Took $(( $(date -u +%s) - STARTED ))s, cost \$${AGENT_COST:-?}. Reply \`/approve\` to build it, or edit the issue and add the \`agent-plan\` label to plan again."; } > /tmp/plan_comment.md
           gh issue comment "$ISSUE_NUMBER" --body-file /tmp/plan_comment.md
           gh issue edit "$ISSUE_NUMBER" --remove-label agent-plan || true
 
@@ -140,7 +140,7 @@ jobs:
               echo; echo "> **Left out:** the agent also changed these files under \`.github/\`. The workflow can't push them, so add them yourself if you want them:"
               echo "$SKIPPED" | sed 's/^/> - `/; s/$/`/'
             fi
-            echo; echo "---"; echo "Agent run took $(( $(date -u +%s) - STARTED ))s. Model: \`$LLM_MODEL\`."
+            echo; echo "---"; echo "Agent run took $(( $(date -u +%s) - STARTED ))s and cost \$${AGENT_COST:-?}. Model: \`$LLM_MODEL\`."
           } > /tmp/pr_body.md
           PR_URL=$(gh pr create --head "$BRANCH" --title "Agent: $ISSUE_TITLE" --body-file /tmp/pr_body.md)
           gh issue comment "$ISSUE_NUMBER" --body "Pull request opened: $PR_URL"

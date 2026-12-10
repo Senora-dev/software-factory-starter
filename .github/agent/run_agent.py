@@ -76,7 +76,17 @@ def main() -> int:
     budget = float(os.environ.get("MAX_BUDGET_USD", "2"))
     conversation = Conversation(agent=agent, workspace=cwd, max_budget_per_run=budget)
     conversation.send_message(prompt)
-    conversation.run()
+    guidance = [f for f in ("AGENTS.md", ".agents/skills") if Path(cwd, f).exists()]
+    print(f"Project guidance loaded: {', '.join(guidance) or 'none (no AGENTS.md yet)'}")
+    try:
+        conversation.run()
+    finally:
+        # Report what the run really cost, for the PR body or plan comment.
+        cost = conversation.conversation_stats.get_combined_metrics().accumulated_cost
+        print(f"Agent cost: ${cost:.2f} (cap ${budget:.2f})")
+        if os.environ.get("GITHUB_ENV"):
+            with open(os.environ["GITHUB_ENV"], "a") as f:
+                f.write(f"AGENT_COST={cost:.2f}\n")
     log.info("Agent finished (mode=%s)", mode)
     return 0
 
