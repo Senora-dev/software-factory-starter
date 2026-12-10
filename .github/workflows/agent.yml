@@ -117,16 +117,36 @@ jobs:
           git config user.name "factory-agent"
           git config user.email "factory-agent@users.noreply.github.com"
           git checkout -b "$BRANCH"
-          git add -A -- . ':!.agent'
+          # The workflow token may not push changes to .github/ (GitHub refuses workflow
+          # files without the "workflows" permission), so leave those out and say so.
+          git add -A -- . ':!.agent' ':!.github'
+          SKIPPED=$(git status --porcelain -uall -- .github | sed 's/^...//')
           if git diff --cached --quiet; then
             gh issue comment "$ISSUE_NUMBER" --body "The agent finished but changed no files."; exit 0
           fi
           git commit -m "Agent: $ISSUE_TITLE (#$ISSUE_NUMBER)"
-          git push -u origin "$BRANCH"
-          { echo "Closes #$ISSUE_NUMBER"; echo; echo "### Agent summary"; [ -f "$SUMMARY" ] && cat "$SUMMARY" || echo "(no summary written)"; echo; echo "---"; echo "Agent run took $(( $(date -u +%s) - STARTED ))s. Model: \`$LLM_MODEL\`."; } > /tmp/pr_body.md
+          if ! git push -u origin "$BRANCH" 2> /tmp/push.err; then
+            cat /tmp/push.err
+            { echo "The agent finished, but pushing its branch failed:"; echo; echo '```'; tail -n 15 /tmp/push.err; echo '```'; } > /tmp/fail.md
+            gh issue comment "$ISSUE_NUMBER" --body-file /tmp/fail.md; exit 1
+          fi
+          {
+            echo "Closes #$ISSUE_NUMBER"; echo; echo "### Agent summary"
+            [ -f "$SUMMARY" ] && cat "$SUMMARY" || echo "(no summary written)"
+            if [ -n "$SKIPPED" ]; then
+              echo; echo "> **Left out:** the agent also changed these files under \`.github/\`. The workflow can't push them, so add them yourself if you want them:"
+              echo "$SKIPPED" | sed 's/^/> - `/; s/$/`/'
+            fi
+            echo; echo "---"; echo "Agent run took $(( $(date -u +%s) - STARTED ))s. Model: \`$LLM_MODEL\`."
+          } > /tmp/pr_body.md
           PR_URL=$(gh pr create --head "$BRANCH" --title "Agent: $ISSUE_TITLE" --body-file /tmp/pr_body.md)
           gh issue comment "$ISSUE_NUMBER" --body "Pull request opened: $PR_URL"
           gh issue edit "$ISSUE_NUMBER" --remove-label agent-build || true
           # A pull request opened with GITHUB_TOKEN does not start other workflows by itself,
           # so start CI on the new branch explicitly (only once Lab 2 added ci.yml).
           if [ -f .github/workflows/ci.yml ]; then gh workflow run ci.yml --ref "$BRANCH"; fi
+
+      - name: Tell the issue the run failed
+        if: failure()
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --body "The agent run failed. Open the [run log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) and look for the red step."

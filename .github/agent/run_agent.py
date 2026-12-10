@@ -41,6 +41,7 @@ Issue description:
 Make the change. When you are done, write a short summary for the reviewer to the file
 .agent/summary.md: what you changed, which files, and what evidence shows it works.
 Do not commit, push or open a pull request yourself; the workflow does that.
+Do not create or change anything under .github/: the workflow cannot push those files.
 """
 
 
