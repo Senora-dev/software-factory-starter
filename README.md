@@ -24,6 +24,8 @@ These steps are for Anthropic. Any provider that [LiteLLM](https://docs.litellm.
 ### 2. Fork and turn on Actions
 1. **Fork** this repo to your own account.
 2. In your fork, open the **Actions** tab and click **I understand my workflows, go ahead and enable them**.
+
+> **No workflows in your fork?** GitHub turns Actions off in every new fork, so the Actions tab shows only that green button and no workflows. Click it, and **Set up the factory**, **Factory agent** and **Production-like check** appear in the list on the left. The files themselves are already there, in `.github/workflows/`.
 3. **Settings > General > Features:** tick **Issues**. Forks start with issues turned off.
 
 > **No Issues tab in your fork?** That's this step. Issues stay hidden in a fork until you tick **Issues** under **Settings > General > Features**. Every lab starts from an issue, so do it now.

@@ -12,6 +12,8 @@ In Unit 1 you saw that writing code is no longer the slow part. Now measure it o
    - add the key as the `LLM_API_KEY` secret,
    - run **Set up the factory**.
 
+   > **No workflows in your fork's Actions tab?** Forks start with Actions off. Open **Actions** and click **I understand my workflows, go ahead and enable them**.
+
    Each agent run is capped at $2 (see [What you need](../README.md#what-you-need)).
 2. **Issues > New issue > "Lab 1 · Show when a pause ends".** Read the issue before you submit it. Write the time in your log: *intent written*.
    > **No Issues tab?** Forks start with issues off. Tick **Issues** under **Settings > General > Features**.
