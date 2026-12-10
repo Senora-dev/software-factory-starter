@@ -119,7 +119,10 @@ jobs:
           git checkout -b "$BRANCH"
           # The workflow token may not push changes to .github/ (GitHub refuses workflow
           # files without the "workflows" permission), so leave those out and say so.
-          git add -A -- . ':!.agent' ':!.github'
+          # .agent/ (the agent's notes) is already in .gitignore, so plain "git add -A" skips it.
+          # Naming an ignored path in an exclude pathspec makes git add exit 1, so don't.
+          git add -A
+          git reset -q -- .github
           SKIPPED=$(git status --porcelain -uall -- .github | sed 's/^...//')
           if git diff --cached --quiet; then
             gh issue comment "$ISSUE_NUMBER" --body "The agent finished but changed no files."; exit 0
