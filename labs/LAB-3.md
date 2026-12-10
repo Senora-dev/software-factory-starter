@@ -5,8 +5,8 @@
 The feature: **CSV export of a project's tasks.** It has a permission rule behind it (D-7), the same rule as in the course's decision simulations.
 
 ## Steps
-1. **Intent.** New issue **"Lab 3 · CSV export"**. Replace the placeholder with your intent: who exports, what they get, what must never happen. Don't mention D-7 by name. Let's see if the agent finds it.
-2. **Plan gate.** Add the **`agent-plan`** label. In a minute or two the agent comments a plan with:
+1. **Intent.** New issue **"Lab 3 · CSV export"**. Replace the placeholder with your intent *before you submit*: who exports, what they get, what must never happen. Don't mention D-7 by name. Let's see if the agent finds it.
+2. **Plan gate.** This template already carries the **`agent-plan`** label, so when you submit, the agent plans instead of building. In a minute or two it comments a plan with:
    - what it understood,
    - questions for a person,
    - files it will touch,
@@ -15,8 +15,8 @@ The feature: **CSV export of a project's tasks.** It has a permission rule behin
    Read it as the product owner would:
    - Did it find D-7?
    - Does "how I will show it works" include a non-admin user who must *not* see a confidential task?
-   - If not, edit the issue and run `agent-plan` again.
-3. **Approve.** Comment `/approve` and add the **`agent`** label. The agent builds the change and follows your approved plan.
+   - If not, edit the issue and add the `agent-plan` label to plan again.
+3. **Approve.** Comment `/approve`. The agent builds the change and follows your approved plan.
 4. **Add the review agent.**
    - Copy `labs/kit/lab-3/pr-review.yml` to `.github/workflows/pr-review.yml`.
    - Write your team's review rules in `.agents/skills/code-review.md`. Compare with `labs/kit/lab-3/code-review.example.md`.

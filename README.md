@@ -26,6 +26,8 @@ These steps are for Anthropic. Any provider that [LiteLLM](https://docs.litellm.
 2. In your fork, open the **Actions** tab and click **I understand my workflows, go ahead and enable them**.
 3. **Settings > General > Features:** tick **Issues**. Forks start with issues turned off.
 
+> **No Issues tab in your fork?** That's this step. Issues stay hidden in a fork until you tick **Issues** under **Settings > General > Features**. Every lab starts from an issue, so do it now.
+
 ### 3. Let the workflows open pull requests
 In your fork, go to **Settings > Actions > General > Workflow permissions**:
 - choose **Read and write permissions**,
@@ -50,10 +52,13 @@ Optional, on the **Variables** tab:
 ## How the factory works
 | You do | The factory does |
 |---|---|
-| Add the `agent-plan` label to an issue | The agent reads the repo and comments a plan. No code. |
-| Comment `/approve` and add the `agent` label | The agent builds the change, following the approved plan, and opens a pull request. |
-| Add the `agent` label without a plan | The agent goes straight to building. |
+| Open an issue | The agent starts on its own, builds the change and opens a pull request. |
+| Open an issue with the `agent-plan` label (the Lab 3 template adds it) | The agent reads the repo and comments a plan. No code. |
+| Comment `/approve` on that issue | The agent builds the change, following the approved plan, and opens a pull request. |
+| Add the `agent` or `agent-plan` label to an existing issue | Runs the agent again, to build or to plan. |
 | Add `review-this` to a PR (from Lab 3) | An OpenHands reviewer comments, using your team's review rules. |
+
+Every issue you open in your fork starts a run, and each run can spend up to `MAX_BUDGET_USD`. Only issues and comments from you (the owner) or your collaborators start the agent, so strangers can't spend your key.
 
 ## Why the whole factory lives in this repo
 On purpose. In the course you should see and change every part of the factory, and spend your time on the concept, not on building and running a separate app. In an organization you would usually run the factory once, centrally, for example as a GitHub App installed only on the repositories you choose. Each repository then keeps only what is specific to it: its AGENTS.md, decision records and tests. The short video after Lab 4 covers this.

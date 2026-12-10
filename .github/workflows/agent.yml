@@ -1,13 +1,18 @@
-# The factory's agent. Label an issue and OpenHands works on it.
-#   agent-plan  -> the agent reads the repo and comments a plan (no code)
-#   agent       -> the agent builds the change and opens a pull request
-# If an approved plan is in the issue comments (a comment starting with "/approve"),
-# the agent follows the most recent plan comment.
+# The factory's agent. It starts on its own when you open an issue.
+#   open an issue                 -> the agent builds the change and opens a pull request
+#   open an issue with agent-plan -> the agent reads the repo and comments a plan (no code)
+#     (the Lab 3 issue template adds agent-plan for you)
+#   comment /approve on the issue -> the agent builds, following the most recent plan comment
+#   add the agent or agent-plan label later -> run it again by hand
+# Only issues and comments from the repo's owner, members and collaborators start it,
+# so strangers can't spend your LLM key on a public fork.
 name: Factory agent
 
 on:
   issues:
-    types: [labeled]
+    types: [opened, labeled]
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: write
@@ -21,37 +26,62 @@ concurrency:
 
 jobs:
   agent:
-    if: github.event.label.name == 'agent' || github.event.label.name == 'agent-plan'
+    if: >-
+      (github.event.action == 'opened'
+        && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association))
+      || (github.event.action == 'labeled'
+        && (github.event.label.name == 'agent' || github.event.label.name == 'agent-plan'))
+      || (github.event_name == 'issue_comment' && !github.event.issue.pull_request
+        && startsWith(github.event.comment.body, '/approve')
+        && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      MODE: ${{ github.event.label.name == 'agent-plan' && 'plan' || 'build' }}
+      MODE: ${{ ((github.event.action == 'labeled' && github.event.label.name == 'agent-plan') || (github.event.action == 'opened' && contains(github.event.issue.labels.*.name, 'agent-plan'))) && 'plan' || 'build' }}
       LLM_MODEL: ${{ vars.LLM_MODEL || 'anthropic/claude-sonnet-5-5' }}
       LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
       MAX_BUDGET_USD: ${{ vars.MAX_BUDGET_USD || '2' }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
       ISSUE_TITLE: ${{ github.event.issue.title }}
       ISSUE_BODY: ${{ github.event.issue.body }}
+      ISSUE_CREATED: ${{ github.event.issue.created_at }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
+      # An issue opened with a label (the Lab 3 template adds agent-plan) also sends a
+      # "labeled" event. The "opened" run already covers it, so skip that duplicate.
+      - name: Skip a label added while opening the issue
+        id: gate
+        run: |
+          go=true
+          if [ "${{ github.event.action }}" = "labeled" ]; then
+            age=$(( $(date -u +%s) - $(date -u -d "$ISSUE_CREATED" +%s) ))
+            if [ "$age" -lt 60 ]; then go=false; echo "Label was added when the issue was opened; the opened run handles it."; fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.go == 'true'
 
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.go == 'true'
         with:
           python-version: '3.13'
 
       - uses: astral-sh/setup-uv@v6
+        if: steps.gate.outputs.go == 'true'
 
       - name: Install OpenHands SDK
+        if: steps.gate.outputs.go == 'true'
         run: uv pip install --system "openhands-sdk==1.67.0" "openhands-tools==1.67.0" pytest
 
       - name: Tell the issue the agent started
+        if: steps.gate.outputs.go == 'true'
         run: |
           echo "STARTED=$(date -u +%s)" >> "$GITHUB_ENV"
           gh issue comment "$ISSUE_NUMBER" --body "Agent started in **$MODE** mode at $(date -u '+%H:%M:%S UTC'). [Run log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
 
       - name: Find an approved plan
-        if: env.MODE == 'build'
+        if: steps.gate.outputs.go == 'true' && env.MODE == 'build'
         run: |
           gh api "repos/${{ github.repository }}/issues/$ISSUE_NUMBER/comments" --paginate > /tmp/comments.json
           python3 - <<'PY'
@@ -66,20 +96,21 @@ jobs:
           PY
 
       - name: Run the agent
+        if: steps.gate.outputs.go == 'true'
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
         run: python .github/agent/run_agent.py
 
       - name: Post the plan
-        if: env.MODE == 'plan'
+        if: steps.gate.outputs.go == 'true' && env.MODE == 'plan'
         run: |
           [ -f .agent/plan.md ] || { gh issue comment "$ISSUE_NUMBER" --body "The agent finished without writing a plan. See the run log."; exit 1; }
-          { echo "### Agent plan"; echo; cat .agent/plan.md; echo; echo "---"; echo "Took $(( $(date -u +%s) - STARTED ))s. Reply \`/approve\` and add the \`agent\` label to build it, or edit the issue and run \`agent-plan\` again."; } > /tmp/plan_comment.md
+          { echo "### Agent plan"; echo; cat .agent/plan.md; echo; echo "---"; echo "Took $(( $(date -u +%s) - STARTED ))s. Reply \`/approve\` to build it, or edit the issue and add the \`agent-plan\` label to plan again."; } > /tmp/plan_comment.md
           gh issue comment "$ISSUE_NUMBER" --body-file /tmp/plan_comment.md
-          gh issue edit "$ISSUE_NUMBER" --remove-label agent-plan
+          gh issue edit "$ISSUE_NUMBER" --remove-label agent-plan || true
 
       - name: Open a pull request
-        if: env.MODE == 'build'
+        if: steps.gate.outputs.go == 'true' && env.MODE == 'build'
         run: |
           BRANCH="agent/issue-$ISSUE_NUMBER-${{ github.run_number }}"
           SUMMARY=".agent/summary.md"
@@ -95,7 +126,7 @@ jobs:
           { echo "Closes #$ISSUE_NUMBER"; echo; echo "### Agent summary"; [ -f "$SUMMARY" ] && cat "$SUMMARY" || echo "(no summary written)"; echo; echo "---"; echo "Agent run took $(( $(date -u +%s) - STARTED ))s. Model: \`$LLM_MODEL\`."; } > /tmp/pr_body.md
           PR_URL=$(gh pr create --head "$BRANCH" --title "Agent: $ISSUE_TITLE" --body-file /tmp/pr_body.md)
           gh issue comment "$ISSUE_NUMBER" --body "Pull request opened: $PR_URL"
-          gh issue edit "$ISSUE_NUMBER" --remove-label agent
+          gh issue edit "$ISSUE_NUMBER" --remove-label agent || true
           # A pull request opened with GITHUB_TOKEN does not start other workflows by itself,
           # so start CI on the new branch explicitly (only once Lab 2 added ci.yml).
           if [ -f .github/workflows/ci.yml ]; then gh workflow run ci.yml --ref "$BRANCH"; fi

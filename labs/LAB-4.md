@@ -11,7 +11,7 @@ The weekly CSV digest (`taskboard/digest.py`) was added by an earlier agent run.
    - why CI was green,
    - which decision rule is broken (see `docs/decisions/D-7-row-visibility.md`),
    - why the review didn't catch it.
-4. **Fix it with the factory.** Open an issue that describes the problem and the evidence you expect. Add the `agent` label, then `review-this` on the PR. Merge only when:
+4. **Fix it with the factory.** Open an issue that describes the problem and the evidence you expect. The agent starts when you submit it. Then add `review-this` on the PR. Merge only when:
    - CI is green,
    - the production-like check passes on the PR branch (**Run workflow** and choose the branch),
    - a test uses a non-admin recipient who must not see a confidential row.
