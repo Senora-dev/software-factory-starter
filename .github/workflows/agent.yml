@@ -119,7 +119,13 @@ jobs:
         if: steps.gate.outputs.go == 'true' && env.MODE == 'plan'
         run: |
           [ -f .agent/plan.md ] || { gh issue comment "$ISSUE_NUMBER" --body "The agent finished without writing a plan. See the run log."; exit 1; }
-          { echo "### Agent plan"; echo; cat .agent/plan.md; echo; echo "---"; echo "Took $(( $(date -u +%s) - STARTED ))s, cost \$${AGENT_COST:-?}. Reply \`/approve\` to build it, or edit the issue and add the \`agent-plan\` label to plan again."; } > /tmp/plan_comment.md
+          {
+            echo "### Agent plan"; echo; cat .agent/plan.md; echo; echo "---"
+            echo "Took $(( $(date -u +%s) - STARTED ))s, cost \$${AGENT_COST:-?}."; echo
+            echo "**To build this plan, reply:**"; echo
+            echo '```'; echo '/approve'; echo '```'; echo
+            echo "Or edit the issue and add the \`agent-plan\` label to plan again."
+          } > /tmp/plan_comment.md
           gh issue comment "$ISSUE_NUMBER" --body-file /tmp/plan_comment.md
           gh issue edit "$ISSUE_NUMBER" --remove-label agent-plan || true
 
