@@ -5,7 +5,13 @@
 In Unit 1 you saw that writing code is no longer the slow part. Now measure it on your own factory.
 
 ## Steps
-1. Finish the [setup](../README.md#set-up-10-minutes) if you haven't.
+1. **Set up your fork** (10 minutes, once for all four labs). Follow [Set up](../README.md#set-up-10-minutes):
+   - enable Actions,
+   - give workflows read and write permission and allow them to create pull requests,
+   - add **your own** `LLM_API_KEY` secret,
+   - run **Set up the factory**.
+
+   Each agent run is capped at $2 (see [What you need](../README.md#what-you-need)).
 2. **Issues > New issue > "Lab 1 · Show when a pause ends".** Read the issue before you submit it. Write the time in your log: *intent written*.
 3. Add the **`agent`** label. The agent comments when it starts, with a link to the run log. Open it and watch for a minute.
 4. When the pull request appears, write the time: *PR opened*. The PR body says how long the agent took.
